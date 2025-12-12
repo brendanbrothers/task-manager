@@ -17,6 +17,7 @@ export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isAdding, setIsAdding] = useState(false);
 
   // State for delete confirmation
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
@@ -34,16 +35,21 @@ export default function Home() {
   }, []);
 
   const addTask = async () => {
-    if (!newTaskTitle.trim()) return;
+    if (isAdding || !newTaskTitle.trim()) return;
+    setIsAdding(true);
 
-    const res = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: newTaskTitle }),
-    });
-    const newTask = await res.json();
-    setTasks([newTask, ...tasks]);
-    setNewTaskTitle("");
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTaskTitle }),
+      });
+      const newTask = await res.json();
+      setTasks((prev) => [newTask, ...prev]);
+      setNewTaskTitle("");
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   const toggleTask = async (id: number) => {
@@ -125,7 +131,8 @@ export default function Home() {
         />
         <button
           onClick={addTask}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          disabled={isAdding}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Add
         </button>
